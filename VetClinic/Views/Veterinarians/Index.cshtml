@@ -10,6 +10,11 @@
     <p><a asp-action="Create" class="btn btn-primary">Add veterinarian</a></p>
 }
 
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-info">@message</div>
+}
+
 <table class="table">
     <thead>
         <tr>
@@ -17,6 +22,10 @@
             <th>Phone</th>
             <th>Specialties</th>
             <th>Services</th>
+            @if (User.IsInRole("Admin"))
+            {
+                <th>Login</th>
+            }
             <th></th>
         </tr>
     </thead>
@@ -28,6 +37,19 @@
                 <td>@vet.Phone</td>
                 <td>@string.Join(", ", vet.Specialties.Select(s => s.Name))</td>
                 <td>@string.Join(", ", vet.Services.Select(s => s.Name))</td>
+                @if (User.IsInRole("Admin"))
+                {
+                    <td>
+                        @if (vet.User != null)
+                        {
+                            <span class="text-success">@vet.User.Email</span>
+                        }
+                        else
+                        {
+                            <a asp-action="CreateLogin" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-primary">Create login</a>
+                        }
+                    </td>
+                }
                 <td>
                     @if (User.IsInRole("Admin"))
                     {

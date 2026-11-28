@@ -1,0 +1,35 @@
+﻿@model VetLoginViewModel
+@{
+    ViewData["Title"] = "Create login";
+}
+
+<h1>Create login for @Model.VetName</h1>
+<p class="text-muted">The vet will use this email and password to log in and manage their appointments.</p>
+<hr />
+<div class="row">
+    <div class="col-md-5">
+        <form asp-action="CreateLogin">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="VeterinarianId" />
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Create login</button>
+            <a asp-action="Index" class="btn btn-secondary">Back to list</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
