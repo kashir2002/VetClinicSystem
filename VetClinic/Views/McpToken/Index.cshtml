@@ -1,0 +1,46 @@
+﻿@{
+    ViewData["Title"] = "AI assistant access";
+    var hasToken = ViewData["HasToken"] is bool b && b;
+}
+
+<h1>AI assistant access (MCP)</h1>
+<p class="text-muted">
+    Connect an AI assistant (MCP Inspector, VS Code, Claude Desktop…) to the clinic.
+    It can then check free appointment times, your pets' vaccination schedules,
+    and create appointment requests for you, using only your data.
+</p>
+
+@if (TempData["NewToken"] is string newToken)
+{
+    <div class="alert alert-warning">
+        <strong>Your new token. Copy it now; it will not be shown again:</strong>
+        <pre class="mt-2 mb-0 user-select-all">@newToken</pre>
+    </div>
+}
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-info">@message</div>
+}
+
+<h5 class="mt-4">Connection details</h5>
+<ul>
+    <li><strong>Transport:</strong> Streamable HTTP</li>
+    <li><strong>URL:</strong> <code>http://localhost:&lt;http-port&gt;/mcp</code></li>
+    <li><strong>Header:</strong> <code>Authorization: Bearer &lt;your token&gt;</code></li>
+</ul>
+
+<p>Status: @(hasToken ? "You have an active token." : "You don't have a token yet.")</p>
+
+<form asp-action="Generate" method="post" class="d-inline">
+    <button type="submit" class="btn btn-primary">
+        @(hasToken ? "Generate a new token (replaces the old one)" : "Generate token")
+    </button>
+</form>
+
+@if (hasToken)
+{
+    <form asp-action="Revoke" method="post" class="d-inline">
+        <button type="submit" class="btn btn-outline-danger">Revoke token</button>
+    </form>
+}

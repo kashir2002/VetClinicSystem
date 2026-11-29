@@ -4,6 +4,7 @@ using System.Globalization;
 using VetClinic.Business;
 using VetClinic.Data;
 using VetClinic.Models;
+using Microsoft.AspNetCore.Authentication;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -60,6 +61,22 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
+// MCP: a second way to log in (Bearer token), used only by /mcp
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpTokenAuthenticationHandler>(
+        McpTokenAuthenticationHandler.SchemeName, null);
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("McpPolicy", policy => policy
+        .AddAuthenticationSchemes(McpTokenAuthenticationHandler.SchemeName)
+        .RequireAuthenticatedUser());
+});
+
+// The MCP server and its tools
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<VetClinicTools>();
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
@@ -82,7 +99,9 @@ else
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// Redirect to https everywhere except /mcp (MCP test tools often don't trust the local dev certificate)
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/mcp"),
+    branch => branch.UseHttpsRedirection());
 app.UseRouting();
 
 app.UseAuthorization();
@@ -96,5 +115,7 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+// The MCP endpoint, protected: only requests with a valid token get in
+app.MapMcp("/mcp").RequireAuthorization("McpPolicy");
 
 app.Run();
