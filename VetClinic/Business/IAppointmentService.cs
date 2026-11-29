@@ -9,5 +9,8 @@
 
         // Sets status to Completed and saves the exam note. Returns null on success, or an error.
         Task<string?> CompleteAsync(int appointmentId, string examNote, string userId, bool isAdmin);
+
+        // Free slots for a service on a date (null if the service doesn't exist)
+        Task<List<AvailableSlotDto>?> GetAvailableSlotsAsync(int serviceId, DateOnly date);
     }
 }

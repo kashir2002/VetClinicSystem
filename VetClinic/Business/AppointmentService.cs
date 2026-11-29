@@ -13,6 +13,8 @@ namespace VetClinic.Business
             AppointmentStatus.Pending,
             AppointmentStatus.Approved
         };
+        // Slots are offered every 15 minutes
+        private const int SlotStepMinutes = 15;
 
         public AppointmentService(ApplicationDbContext context)
         {
@@ -24,6 +26,7 @@ namespace VetClinic.Business
             // 1. Not in the past
             if (start <= DateTime.Now)
                 return BookingResult.Fail("The appointment time must be in the future.");
+
 
             // 2. The pet must exist AND belong to this owner
             var pet = await _context.Pets
@@ -101,6 +104,63 @@ namespace VetClinic.Business
             _context.Appointments.Add(appointment);
             await _context.SaveChangesAsync();
             return BookingResult.Ok(appointment);
+        }
+        public async Task<List<AvailableSlotDto>?> GetAvailableSlotsAsync(int serviceId, DateOnly date)
+        {
+            var service = await _context.Services.FindAsync(serviceId);
+            if (service == null) return null;
+
+            var duration = service.DurationMinutes;
+            var dayStart = date.ToDateTime(TimeOnly.MinValue);
+            var dayEnd = dayStart.AddDays(1);
+
+            // 1. Vets who offer this service, with only that weekday's working hours
+            var vets = await _context.Veterinarians
+                .Where(v => v.Services.Any(s => s.Id == serviceId))
+                .Include(v => v.Availabilities.Where(a => a.DayOfWeek == date.DayOfWeek))
+                .ToListAsync();
+
+            // 2. Their active appointments on that day (one query for all vets)
+            var vetIds = vets.Select(v => v.Id).ToList();
+            var booked = await _context.Appointments
+                .Where(a => vetIds.Contains(a.VeterinarianId)
+                         && ActiveStatuses.Contains(a.Status)
+                         && a.StartTime >= dayStart && a.StartTime < dayEnd)
+                .Select(a => new { a.VeterinarianId, a.StartTime, a.DurationMinutes })
+                .ToListAsync();
+
+            // 3. Walk through each working-hour window in 15-minute steps
+            var slots = new List<AvailableSlotDto>();
+            var now = DateTime.Now;
+
+            foreach (var vet in vets)
+            {
+                foreach (var window in vet.Availabilities)
+                {
+                    var slotStart = date.ToDateTime(window.StartTime);
+                    var windowEnd = date.ToDateTime(window.EndTime);
+
+                    while (slotStart.AddMinutes(duration) <= windowEnd)
+                    {
+                        var slotEnd = slotStart.AddMinutes(duration);
+
+                        // Same overlap formula as always
+                        bool taken = booked.Any(b =>
+                            b.VeterinarianId == vet.Id &&
+                            b.StartTime < slotEnd &&
+                            slotStart < b.StartTime.AddMinutes(b.DurationMinutes));
+
+                        if (!taken && slotStart > now)
+                        {
+                            slots.Add(new AvailableSlotDto(vet.Id, vet.FullName, slotStart, slotEnd));
+                        }
+
+                        slotStart = slotStart.AddMinutes(SlotStepMinutes);
+                    }
+                }
+            }
+
+            return slots.OrderBy(s => s.Start).ThenBy(s => s.VeterinarianName).ToList();
         }
 
         public async Task<string?> ChangeStatusAsync(int appointmentId, AppointmentStatus newStatus, string userId, bool isAdmin)
