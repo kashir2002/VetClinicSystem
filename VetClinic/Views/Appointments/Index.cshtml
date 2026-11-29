@@ -71,6 +71,10 @@ else
                                 <button type="submit" class="btn btn-sm btn-danger">Reject</button>
                             </form>
                         }
+                        @if (isStaff && a.Status == AppointmentStatus.Approved)
+                        {
+                            <a asp-action="Complete" asp-route-id="@a.Id" class="btn btn-sm btn-primary">Complete</a>
+                        }
                     </td>
                 </tr>
             }

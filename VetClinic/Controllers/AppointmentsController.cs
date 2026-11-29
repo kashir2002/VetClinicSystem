@@ -117,6 +117,55 @@ namespace VetClinic.Controllers
         public Task<IActionResult> Reject(int id) =>
             ChangeStatus(id, AppointmentStatus.Rejected, "Appointment rejected.");
 
+        // GET: /Appointments/Complete/5
+        [Authorize(Roles = "Admin,Veterinarian")]
+        public async Task<IActionResult> Complete(int id)
+        {
+            var appointment = await VisibleAppointments().FirstOrDefaultAsync(a => a.Id == id);
+            if (appointment == null) return NotFound();
+
+            if (appointment.Status != AppointmentStatus.Approved &&
+                appointment.Status != AppointmentStatus.Completed)
+            {
+                TempData["Message"] = "Only approved appointments can be completed.";
+                TempData["IsError"] = true;
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(new CompleteAppointmentViewModel
+            {
+                AppointmentId = appointment.Id,
+                ExamNote = appointment.ExamNote ?? string.Empty,
+                Appointment = appointment
+            });
+        }
+
+        // POST: /Appointments/Complete/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Veterinarian")]
+        public async Task<IActionResult> Complete(CompleteAppointmentViewModel vm)
+        {
+            if (ModelState.IsValid)
+            {
+                var error = await _appointmentService.CompleteAsync(
+                    vm.AppointmentId, vm.ExamNote, CurrentUserId, User.IsInRole("Admin"));
+
+                if (error == null)
+                {
+                    TempData["Message"] = "Appointment completed and exam note saved.";
+                    return RedirectToAction(nameof(Details), new { id = vm.AppointmentId });
+                }
+
+                ModelState.AddModelError("", error);
+            }
+
+            // Show the form again with the appointment info
+            vm.Appointment = await VisibleAppointments().FirstOrDefaultAsync(a => a.Id == vm.AppointmentId);
+            if (vm.Appointment == null) return NotFound();
+            return View(vm);
+        }
+
         // ---------- Helpers ----------
 
         private async Task<IActionResult> ChangeStatus(int id, AppointmentStatus status, string successMessage)

@@ -112,8 +112,7 @@ namespace VetClinic.Business
             if (appointment == null)
                 return "Appointment not found.";
 
-            // Admin can manage all; a vet only their own
-            if (!isAdmin && appointment.Veterinarian?.UserId != userId)
+            if (!CanManage(appointment, userId, isAdmin))
                 return "You can only manage your own appointments.";
 
             if (newStatus != AppointmentStatus.Approved && newStatus != AppointmentStatus.Rejected)
@@ -125,6 +124,38 @@ namespace VetClinic.Business
             appointment.Status = newStatus;
             await _context.SaveChangesAsync();
             return null; // success
+        }
+
+        public async Task<string?> CompleteAsync(int appointmentId, string examNote, string userId, bool isAdmin)
+        {
+            var appointment = await _context.Appointments
+                .Include(a => a.Veterinarian)
+                .FirstOrDefaultAsync(a => a.Id == appointmentId);
+
+            if (appointment == null)
+                return "Appointment not found.";
+
+            if (!CanManage(appointment, userId, isAdmin))
+                return "You can only manage your own appointments.";
+
+            // Approved -> Completed, or edit the note of an already completed one
+            if (appointment.Status != AppointmentStatus.Approved &&
+                appointment.Status != AppointmentStatus.Completed)
+                return "Only approved appointments can be completed.";
+
+            if (string.IsNullOrWhiteSpace(examNote))
+                return "Please write an exam note.";
+
+            appointment.ExamNote = examNote.Trim();
+            appointment.Status = AppointmentStatus.Completed;
+            await _context.SaveChangesAsync();
+            return null; // success
+        }
+
+        // Admin can manage every appointment; a vet only their own
+        private static bool CanManage(Appointment appointment, string userId, bool isAdmin)
+        {
+            return isAdmin || appointment.Veterinarian?.UserId == userId;
         }
     }
 }

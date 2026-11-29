@@ -6,5 +6,8 @@
 
         // Returns null on success, or an error message
         Task<string?> ChangeStatusAsync(int appointmentId, AppointmentStatus newStatus, string userId, bool isAdmin);
+
+        // Sets status to Completed and saves the exam note. Returns null on success, or an error.
+        Task<string?> CompleteAsync(int appointmentId, string examNote, string userId, bool isAdmin);
     }
 }

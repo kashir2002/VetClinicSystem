@@ -4,6 +4,19 @@
 }
 
 <h1>Appointment details</h1>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+@if ((User.IsInRole("Admin") || User.IsInRole("Veterinarian")) &&
+     (Model.Status == AppointmentStatus.Approved || Model.Status == AppointmentStatus.Completed))
+{
+    <a asp-action="Complete" asp-route-id="@Model.Id" class="btn btn-primary">
+        @(Model.Status == AppointmentStatus.Completed ? "Edit exam note" : "Complete")
+    </a>
+}
 <hr />
 <dl class="row">
     <dt class="col-sm-2">Date</dt>

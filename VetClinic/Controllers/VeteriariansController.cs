@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetClinic.Data;
+using Microsoft.AspNetCore.Identity;
 
 namespace VetClinic.Controllers
 {
@@ -9,21 +10,23 @@ namespace VetClinic.Controllers
     public class VeterinariansController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public VeterinariansController(ApplicationDbContext context)
+        public VeterinariansController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
-
         // GET: /Veterinarians  (everyone can see the vets)
         [AllowAnonymous]
         public async Task<IActionResult> Index()
         {
             var vets = await _context.Veterinarians
-                .Include(v => v.Specialties)
-                .Include(v => v.Services)
-                .OrderBy(v => v.FullName)
-                .ToListAsync();
+    .Include(v => v.Specialties)
+    .Include(v => v.Services)
+    .Include(v => v.User)
+    .OrderBy(v => v.FullName)
+    .ToListAsync();
 
             return View(vets);
         }
@@ -163,6 +166,68 @@ namespace VetClinic.Controllers
                 _context.Veterinarians.Remove(vet);
                 await _context.SaveChangesAsync();
             }
+            return RedirectToAction(nameof(Index));
+        }
+        // GET: /Veterinarians/CreateLogin/5
+        public async Task<IActionResult> CreateLogin(int id)
+        {
+            var vet = await _context.Veterinarians.FindAsync(id);
+            if (vet == null) return NotFound();
+
+            if (vet.UserId != null)
+            {
+                TempData["Message"] = $"{vet.FullName} already has a login.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(new VetLoginViewModel { VeterinarianId = vet.Id, VetName = vet.FullName });
+        }
+
+        // POST: /Veterinarians/CreateLogin
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateLogin(VetLoginViewModel vm)
+        {
+            var vet = await _context.Veterinarians.FindAsync(vm.VeterinarianId);
+            if (vet == null) return NotFound();
+            if (vet.UserId != null) return RedirectToAction(nameof(Index));
+
+            vm.VetName = vet.FullName;
+            if (!ModelState.IsValid) return View(vm);
+
+            if (await _userManager.FindByEmailAsync(vm.Email) != null)
+            {
+                ModelState.AddModelError(nameof(vm.Email), "This email is already in use.");
+                return View(vm);
+            }
+
+            // 1. Create the login account
+            var user = new ApplicationUser
+            {
+                UserName = vm.Email,
+                Email = vm.Email,
+                EmailConfirmed = true,
+                FullName = vet.FullName
+            };
+
+            var result = await _userManager.CreateAsync(user, vm.Password);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError("", error.Description);
+                }
+                return View(vm);
+            }
+
+            // 2. Give it the Veterinarian role
+            await _userManager.AddToRoleAsync(user, "Veterinarian");
+
+            // 3. Link the vet to the account
+            vet.UserId = user.Id;
+            await _context.SaveChangesAsync();
+
+            TempData["Message"] = $"Login created for {vet.FullName}: {vm.Email}";
             return RedirectToAction(nameof(Index));
         }
 

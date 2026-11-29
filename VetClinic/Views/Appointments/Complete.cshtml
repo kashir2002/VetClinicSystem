@@ -1,0 +1,34 @@
+﻿@model CompleteAppointmentViewModel
+@{
+    ViewData["Title"] = "Complete appointment";
+    var a = Model.Appointment!;
+}
+
+<h1>Complete appointment</h1>
+<p class="text-muted">
+    @a.StartTime.ToString("dd.MM.yyyy HH:mm") · @a.Pet?.Name (@a.Pet?.Species) ·
+    @a.Service?.Name · Owner: @a.Pet?.Owner?.FullName
+</p>
+<hr />
+<div class="row">
+    <div class="col-md-7">
+        <form asp-action="Complete">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="AppointmentId" />
+
+            <div class="mb-3">
+                <label asp-for="ExamNote" class="form-label"></label>
+                <textarea asp-for="ExamNote" class="form-control" rows="6"
+                          placeholder="Findings, treatment, recommendations..."></textarea>
+                <span asp-validation-for="ExamNote" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save and complete</button>
+            <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
