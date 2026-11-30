@@ -58,6 +58,11 @@ namespace VetClinic.Controllers
             {
                 ModelState.AddModelError("", "This vet already has working hours that overlap with this time.");
             }
+            var clinicError = await CheckClinicHoursAsync(availability);
+            if (clinicError != null)
+            {
+                ModelState.AddModelError("", clinicError);
+            }
 
             if (ModelState.IsValid)
             {
@@ -92,6 +97,11 @@ namespace VetClinic.Controllers
             if (await OverlapsAsync(availability))
             {
                 ModelState.AddModelError("", "This vet already has working hours that overlap with this time.");
+            }
+            var clinicError = await CheckClinicHoursAsync(availability);
+            if (clinicError != null)
+            {
+                ModelState.AddModelError("", clinicError);
             }
 
             if (ModelState.IsValid)
@@ -151,6 +161,21 @@ namespace VetClinic.Controllers
                 a.DayOfWeek == availability.DayOfWeek &&
                 a.StartTime < availability.EndTime &&
                 availability.StartTime < a.EndTime);
+        }
+        // Returns an error message if the slot is outside the clinic's opening hours
+        private async Task<string?> CheckClinicHoursAsync(Availability availability)
+        {
+            var clinic = await _context.ClinicHours
+                .FirstOrDefaultAsync(h => h.DayOfWeek == availability.DayOfWeek);
+
+            if (clinic == null || !clinic.IsOpen)
+                return $"The clinic is closed on {availability.DayOfWeek}.";
+
+            if (availability.StartTime < clinic.OpenTime || availability.EndTime > clinic.CloseTime)
+                return $"On {availability.DayOfWeek} the clinic is open {clinic.OpenTime:HH:mm}–{clinic.CloseTime:HH:mm}. " +
+                       "Working hours must be within that time.";
+
+            return null;
         }
 
         // Fills the vet dropdown: sends the Id, shows the FullName.

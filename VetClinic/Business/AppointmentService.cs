@@ -57,6 +57,13 @@ namespace VetClinic.Business
             var startTime = TimeOnly.FromDateTime(start);
             var endTime = TimeOnly.FromDateTime(end);
 
+            // 5a. The clinic must be open for the whole appointment
+            var clinic = await _context.ClinicHours.FirstOrDefaultAsync(h => h.DayOfWeek == start.DayOfWeek);
+            if (clinic == null || !clinic.IsOpen)
+                return BookingResult.Fail($"The clinic is closed on {start:dddd}.");
+            if (startTime < clinic.OpenTime || endTime > clinic.CloseTime)
+                return BookingResult.Fail($"On {start:dddd} the clinic is open {clinic.OpenTime:HH:mm}–{clinic.CloseTime:HH:mm}.");
+
             bool withinHours = await _context.Availabilities.AnyAsync(a =>
                 a.VeterinarianId == vetId &&
                 a.DayOfWeek == start.DayOfWeek &&
@@ -109,6 +116,10 @@ namespace VetClinic.Business
         {
             var service = await _context.Services.FindAsync(serviceId);
             if (service == null) return null;
+            // No slots if the clinic is closed that day
+            var clinic = await _context.ClinicHours.FirstOrDefaultAsync(h => h.DayOfWeek == date.DayOfWeek);
+            if (clinic == null || !clinic.IsOpen || clinic.OpenTime == null || clinic.CloseTime == null)
+                return new List<AvailableSlotDto>();
 
             var duration = service.DurationMinutes;
             var dayStart = date.ToDateTime(TimeOnly.MinValue);
@@ -137,8 +148,12 @@ namespace VetClinic.Business
             {
                 foreach (var window in vet.Availabilities)
                 {
-                    var slotStart = date.ToDateTime(window.StartTime);
-                    var windowEnd = date.ToDateTime(window.EndTime);
+                    // Only the part of the vet's window that is inside clinic hours
+                    var from = window.StartTime > clinic.OpenTime.Value ? window.StartTime : clinic.OpenTime.Value;
+                    var to = window.EndTime < clinic.CloseTime.Value ? window.EndTime : clinic.CloseTime.Value;
+
+                    var slotStart = date.ToDateTime(from);
+                    var windowEnd = date.ToDateTime(to);
 
                     while (slotStart.AddMinutes(duration) <= windowEnd)
                     {

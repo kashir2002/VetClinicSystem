@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using VetClinic.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace VetClinic.Data
 {
@@ -48,6 +49,26 @@ namespace VetClinic.Data
             {
                 await userManager.AddToRoleAsync(admin, "Admin");
             }
+            // 3. Default clinic hours: Mon–Fri 09:00–18:00, Sat 10:00–14:00, Sun closed
+            var context = services.GetRequiredService<ApplicationDbContext>();
+
+            if (!await context.ClinicHours.AnyAsync())
+            {
+                foreach (var day in Enum.GetValues<DayOfWeek>())
+                {
+                    var hour = day switch
+                    {
+                        DayOfWeek.Sunday => new ClinicHour { DayOfWeek = day, IsOpen = false },
+                        DayOfWeek.Saturday => new ClinicHour { DayOfWeek = day, IsOpen = true, OpenTime = new TimeOnly(10, 0), CloseTime = new TimeOnly(14, 0) },
+                        _ => new ClinicHour { DayOfWeek = day, IsOpen = true, OpenTime = new TimeOnly(9, 0), CloseTime = new TimeOnly(18, 0) }
+                    };
+                    context.ClinicHours.Add(hour);
+                }
+                await context.SaveChangesAsync();
+            }
         }
+
     }
+
+
 }

@@ -17,6 +17,8 @@ namespace VetClinic.Data
 
         public DbSet<Availability> Availabilities { get; set; }
 
+        public DbSet<ClinicHour> ClinicHours { get; set; }
+
         public DbSet<Pet> Pets { get; set; }
 
         public DbSet<VaccineRecord> VaccineRecords { get; set; }
@@ -39,6 +41,11 @@ namespace VetClinic.Data
                 .WithMany(v => v.Appointments)
                 .HasForeignKey(a => a.VeterinarianId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Only one row per weekday
+            builder.Entity<ClinicHour>()
+                .HasIndex(c => c.DayOfWeek)
+                .IsUnique();
         }
     }
 }
