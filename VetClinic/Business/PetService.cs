@@ -7,6 +7,8 @@ namespace VetClinic.Business
     {
         // Returns null if the pet doesn't exist or the user may not see it
         Task<PetVaccinesDto?> GetVaccineScheduleAsync(int petId, string userId, bool isStaff);
+        // All of the user's pets with this name (staff: all pets with this name)
+        Task<List<PetVaccinesDto>> GetVaccineSchedulesByNameAsync(string petName, string userId, bool isStaff);
     }
 
     public class PetService : IPetService
@@ -47,6 +49,25 @@ namespace VetClinic.Business
                 .ToList();
 
             return new PetVaccinesDto(pet.Id, pet.Name, pet.Species, history, upcoming, overdue);
+        }
+
+        public async Task<List<PetVaccinesDto>> GetVaccineSchedulesByNameAsync(string petName, string userId, bool isStaff)
+        {
+            var name = petName.Trim();
+
+            // Owner rule again: members only find their own pets
+            var petIds = await _context.Pets
+                .Where(p => p.Name == name && (isStaff || p.OwnerId == userId))
+                .Select(p => p.Id)
+                .ToListAsync();
+
+            var result = new List<PetVaccinesDto>();
+            foreach (var id in petIds)
+            {
+                var schedule = await GetVaccineScheduleAsync(id, userId, isStaff);
+                if (schedule != null) result.Add(schedule);
+            }
+            return result;
         }
 
         private static VaccineDto ToDto(VaccineRecord v, DateOnly today) =>
