@@ -3,6 +3,9 @@
 @{
     ViewData["Title"] = "Delete";
 }
+@{
+    var appointmentCount = ViewData["AppointmentCount"] as int? ?? 0;
+}
 
 <h1>Delete</h1>
 
@@ -42,9 +45,20 @@
             @Html.DisplayFor(model => model.Price)
         </dd>
     </dl>
-    <form asp-action="Delete">
-        <input type="hidden" asp-for="Id" />
-        <input type="submit" value="Delete" class="btn btn-danger" /> |
-        <a asp-action="Index">Back to List</a>
-    </form>
+    @if (appointmentCount > 0)
+    {
+        <div class="alert alert-warning">
+            This service is used by <strong>@appointmentCount</strong> appointment(s), so it cannot be deleted.
+            Appointments keep the price and duration that were charged, so the clinic's history must stay complete.
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">Back to list</a>
+    }
+    else
+    {
+        <form asp-action="Delete">
+            <input type="hidden" asp-for="Id" />
+            <input type="submit" value="Delete" class="btn btn-danger" /> |
+            <a asp-action="Index">Back to List</a>
+        </form>
+    }
 </div>

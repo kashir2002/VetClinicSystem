@@ -117,6 +117,18 @@ namespace VetClinic.Controllers
         public Task<IActionResult> Reject(int id) =>
             ChangeStatus(id, AppointmentStatus.Rejected, "Appointment rejected.");
 
+        // POST: /Appointments/Cancel/5  (members cancel their own appointments)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var error = await _appointmentService.CancelAsync(id, CurrentUserId);
+
+            TempData["Message"] = error ?? "Your appointment was cancelled.";
+            TempData["IsError"] = error != null;
+            return RedirectToAction(nameof(Index));
+        }
+
         // GET: /Appointments/Complete/5
         [Authorize(Roles = "Admin,Veterinarian")]
         public async Task<IActionResult> Complete(int id)

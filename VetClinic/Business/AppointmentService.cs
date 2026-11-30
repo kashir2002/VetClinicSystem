@@ -227,6 +227,28 @@ namespace VetClinic.Business
             return null; // success
         }
 
+        public async Task<string?> CancelAsync(int appointmentId, string ownerId)
+        {
+            // Owner rule: the appointment must be for one of this user's pets
+            var appointment = await _context.Appointments
+                .Include(a => a.Pet)
+                .FirstOrDefaultAsync(a => a.Id == appointmentId && a.Pet!.OwnerId == ownerId);
+
+            if (appointment == null)
+                return "Appointment not found.";
+
+            if (appointment.Status != AppointmentStatus.Pending &&
+                appointment.Status != AppointmentStatus.Approved)
+                return "Only pending or approved appointments can be cancelled.";
+
+            if (appointment.StartTime <= DateTime.Now)
+                return "Past appointments cannot be cancelled.";
+
+            appointment.Status = AppointmentStatus.Cancelled;
+            await _context.SaveChangesAsync();
+            return null; // success
+        }
+
         // Admin can manage every appointment; a vet only their own
         private static bool CanManage(Appointment appointment, string userId, bool isAdmin)
         {

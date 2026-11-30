@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetClinic.Data;
-using Microsoft.AspNetCore.Identity;
 
 namespace VetClinic.Controllers
 {
@@ -17,16 +17,17 @@ namespace VetClinic.Controllers
             _context = context;
             _userManager = userManager;
         }
+
         // GET: /Veterinarians  (everyone can see the vets)
         [AllowAnonymous]
         public async Task<IActionResult> Index()
         {
             var vets = await _context.Veterinarians
-    .Include(v => v.Specialties)
-    .Include(v => v.Services)
-    .Include(v => v.User)
-    .OrderBy(v => v.FullName)
-    .ToListAsync();
+                .Include(v => v.Specialties)
+                .Include(v => v.Services)
+                .Include(v => v.User)
+                .OrderBy(v => v.FullName)
+                .ToListAsync();
 
             return View(vets);
         }
@@ -79,6 +80,8 @@ namespace VetClinic.Controllers
 
             _context.Veterinarians.Add(vet);
             await _context.SaveChangesAsync();
+
+            TempData["Message"] = $"{vet.FullName} was added.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -141,6 +144,8 @@ namespace VetClinic.Controllers
                 .ToListAsync());
 
             await _context.SaveChangesAsync();
+
+            TempData["Message"] = $"{vet.FullName} was updated.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -152,6 +157,8 @@ namespace VetClinic.Controllers
             var vet = await _context.Veterinarians.FirstOrDefaultAsync(v => v.Id == id);
             if (vet == null) return NotFound();
 
+            // Tell the view whether this vet still has appointments
+            ViewData["AppointmentCount"] = await _context.Appointments.CountAsync(a => a.VeterinarianId == id);
             return View(vet);
         }
 
@@ -161,13 +168,22 @@ namespace VetClinic.Controllers
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var vet = await _context.Veterinarians.FindAsync(id);
-            if (vet != null)
+            if (vet == null) return RedirectToAction(nameof(Index));
+
+            // Never delete history: a vet with appointments stays
+            if (await _context.Appointments.AnyAsync(a => a.VeterinarianId == id))
             {
-                _context.Veterinarians.Remove(vet);
-                await _context.SaveChangesAsync();
+                TempData["Message"] = $"{vet.FullName} cannot be deleted because they have appointments.";
+                return RedirectToAction(nameof(Index));
             }
+
+            _context.Veterinarians.Remove(vet);
+            await _context.SaveChangesAsync();
+
+            TempData["Message"] = $"{vet.FullName} was deleted.";
             return RedirectToAction(nameof(Index));
         }
+
         // GET: /Veterinarians/CreateLogin/5
         public async Task<IActionResult> CreateLogin(int id)
         {

@@ -12,5 +12,8 @@
 
         // Free slots for a service on a date (null if the service doesn't exist)
         Task<List<AvailableSlotDto>?> GetAvailableSlotsAsync(int serviceId, DateOnly date);
+
+        // A member cancels one of their own future Pending/Approved appointments. Returns null on success, or an error.
+        Task<string?> CancelAsync(int appointmentId, string ownerId);
     }
 }
