@@ -1,0 +1,116 @@
+﻿@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin panel";
+}
+
+<h1 class="mb-4">Admin panel</h1>
+
+@* ---------- Stat cards ---------- *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card text-bg-warning h-100">
+            <div class="card-body">
+                <div class="small">Pending approval</div>
+                <div class="fs-2 fw-bold">@Model.PendingCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-bg-primary h-100">
+            <div class="card-body">
+                <div class="small">Today's appointments</div>
+                <div class="fs-2 fw-bold">@Model.TodayCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-bg-success h-100">
+            <div class="card-body">
+                <div class="small">Revenue this month</div>
+                <div class="fs-2 fw-bold">@Model.MonthRevenue.ToString("0.00") TL</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="small text-muted">Members · Pets · Vets · Services</div>
+                <div class="fs-4 fw-bold">@Model.MemberCount · @Model.PetCount · @Model.VetCount · @Model.ServiceCount</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ---------- Management links ---------- *@
+<h4>Manage</h4>
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a asp-controller="Services" asp-action="Index" class="btn btn-outline-primary">Services</a>
+    <a asp-controller="Specialties" asp-action="Index" class="btn btn-outline-primary">Specialties</a>
+    <a asp-controller="Veterinarians" asp-action="Index" class="btn btn-outline-primary">Veterinarians</a>
+    <a asp-controller="Availabilities" asp-action="Index" class="btn btn-outline-primary">Working hours</a>
+    <a asp-controller="Pets" asp-action="Index" class="btn btn-outline-primary">Pets</a>
+    <a asp-controller="Appointments" asp-action="Index" class="btn btn-outline-primary">All appointments</a>
+    <a href="/api/reports/services" target="_blank" class="btn btn-outline-secondary">Revenue report (API)</a>
+</div>
+
+@* ---------- Pending appointments ---------- *@
+<h4>Waiting for approval</h4>
+@if (!Model.PendingAppointments.Any())
+{
+    <p class="text-muted">Nothing to approve. 🎉</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Date & time</th>
+                <th>Pet (owner)</th>
+                <th>Service</th>
+                <th>Veterinarian</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in Model.PendingAppointments)
+            {
+                <tr>
+                    <td>@a.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@a.Pet?.Name <small class="text-muted">(@a.Pet?.Owner?.FullName)</small></td>
+                    <td>@a.Service?.Name</td>
+                    <td>@a.Veterinarian?.FullName</td>
+                    <td class="text-end">
+                        <form asp-controller="Appointments" asp-action="Approve" asp-route-id="@a.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                        </form>
+                        <form asp-controller="Appointments" asp-action="Reject" asp-route-id="@a.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@* ---------- Today ---------- *@
+<h4 class="mt-4">Today</h4>
+@if (!Model.TodayAppointments.Any())
+{
+    <p class="text-muted">No appointments today.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var a in Model.TodayAppointments)
+        {
+            <li class="list-group-item d-flex justify-content-between">
+                <span>
+                    <strong>@a.StartTime.ToString("HH:mm")–@a.EndTime.ToString("HH:mm")</strong>
+                    @a.Pet?.Name · @a.Service?.Name · @a.Veterinarian?.FullName
+                </span>
+                <span class="badge bg-secondary align-self-center">@a.Status</span>
+            </li>
+        }
+    </ul>
+}
