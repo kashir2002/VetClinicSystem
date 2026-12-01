@@ -4,10 +4,9 @@
 |---|---|
 | **Student Number** | b211200559 |
 | **Name Surname** | Kashir Ghani |
-| **Course Group** | YOUR_GROUP (e.g. 1-A) |
 | **GitHub** | https://github.com/kashir2002/VetClinicSystem |
 
-Term project for the **Web Programming** course (2026-2027 Fall), Sakarya University.
+Project for the **Web Programlama** course (2026-2027 Fall), Sakarya University.
 
 ---
 
