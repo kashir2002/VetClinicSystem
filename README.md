@@ -424,6 +424,8 @@ The tools are thin: they call the **same service layer** (`AppointmentService`, 
 **randevu_olustur: success and conflict**
 ![randevu_olustur](docs/screenshots/mcp-randevu-olustur.png)
 
+**Asking an AI assistant in plain language (VS Code + GitHub Copilot)**
+![Copilot answers using asi_takvimi](docs/screenshots/mcp-copilot-chat.png)
 ---
 
 ## 10. Security
