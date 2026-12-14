@@ -253,39 +253,17 @@ Other rules:
 > Screenshots are stored in [`docs/screenshots`](docs/screenshots).
 
 ### Home page
-![Home page](docs/screenshots/home.png)
+![Home page](docs/screenshots/home-page1.PNG)
 
-### Booking an appointment
-![Booking](docs/screenshots/booking.png)
-
-### Booking conflict (rule explained to the user)
-![Booking conflict](docs/screenshots/booking-conflict.png)
-
-### Member: my appointments
-![My appointments](docs/screenshots/appointments-member.png)
-
-### Veterinarian: approve, reject, complete
-![Vet appointments](docs/screenshots/appointments-vet.png)
-
-### Exam note
-![Exam note](docs/screenshots/exam-note.png)
-
-### Pet details with vaccination schedule
-![Pet details](docs/screenshots/pet-details.png)
+![Home page: services, veterinarians and opening hours](docs/screenshots/home-page2.PNG)
 
 ### Admin panel
-![Admin panel](docs/screenshots/admin-panel.png)
+![Admin panel](docs/screenshots/admin-panel1.PNG)
 
-### Veterinarian form (specialties and services)
-![Vet form](docs/screenshots/vet-form.png)
-
-### Clinic opening hours
-![Clinic hours](docs/screenshots/clinic-hours.png)
-
-### Authorization: another member's pet returns 404
-![404](docs/screenshots/authorization-404.png)
+![Admin panel: pending approvals and today's appointments](docs/screenshots/admin-pannel.PNG)
 
 ---
+
 
 ## 8. REST API
 
@@ -354,31 +332,31 @@ Content-Type: application/json
 }
 ```
 
-![API POST 201 and 400](docs/screenshots/api-post-201-400.png)
+![API POST 201 and 400](docs/screenshots/api-post-201-400.PNG)
 
 ### Example: vets filtered with LINQ
 
 `GET /api/vets?specialty=surg`
 
-![API vets](docs/screenshots/api-vets.png)
+![API vets](docs/screenshots/api-vets.PNG)
 
 ### Example: free slots
 
 `GET /api/appointments/available-slots?serviceId=1&date=2026-12-09`
 
-![API slots](docs/screenshots/api-slots.png)
+![API slots](docs/screenshots/api-slots.PNG)
 
 ### Example: vaccine schedule
 
 `GET /api/pets/1/vaccines`
 
-![API vaccines](docs/screenshots/api-vaccines.png)
+![API vaccines](docs/screenshots/api-vaccines.PNG)
 
 ### Example: revenue report (admin)
 
 `GET /api/reports/services`
 
-![API report](docs/screenshots/api-report.png)
+![API report](docs/screenshots/api-report.PNG)
 
 ---
 
@@ -412,20 +390,12 @@ The tools are thin: they call the **same service layer** (`AppointmentService`, 
 
 ### Screenshots
 
-**Tool list**
-![MCP tools](docs/screenshots/mcp-tools-list.png)
-
-**uygun_saatler**
-![uygun_saatler](docs/screenshots/mcp-uygun-saatler.png)
-
-**asi_takvimi**
-![asi_takvimi](docs/screenshots/mcp-asi-takvimi.png)
-
-**randevu_olustur: success and conflict**
-![randevu_olustur](docs/screenshots/mcp-randevu-olustur.png)
+**`randevu_olustur` called from MCP Inspector**
+![randevu_olustur in MCP Inspector](docs/screenshots/randevu_olustur.PNG)
 
 **Asking an AI assistant in plain language (VS Code + GitHub Copilot)**
-![Copilot answers using asi_takvimi](docs/screenshots/mcp-copilot-chat.png)
+![Copilot answers "When is Pamuk's next vaccine?" using asi_takvimi](docs/screenshots/mcp-copilot-chat.png)
+
 ---
 
 ## 10. Security
